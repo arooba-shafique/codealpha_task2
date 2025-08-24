@@ -1,0 +1,161 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+
+<h2>Chat with {{ chat_user.username }}</h2>
+
+<div id="chat-box" class="p-3 mb-3" style="height:400px; overflow-y:auto; background:#e5ddd5; border-radius:10px;"></div>
+<small id="typing-status" class="text-muted"></small>
+
+<form id="chat-form" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="input-group mt-2">
+    <input type="text" id="chat-input" class="form-control" placeholder="Type a message..." autocomplete="off">
+    <input type="file" id="chat-media" class="form-control">
+    <button class="btn btn-success" type="submit">Send</button>
+  </div>
+</form>
+
+<style>
+.bubble {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 20px;
+  margin-bottom: 4px;
+  max-width: 70%;
+  word-wrap: break-word;
+}
+.bubble.sent { background: #dcf8c6; align-self: flex-end; text-align: right; }
+.bubble.received { background: #fff; align-self: flex-start; text-align: left; }
+.media img, .media video { max-width: 200px; border-radius: 10px; margin-top: 5px; }
+.chat-message { display: flex; flex-direction: column; margin-bottom: 5px; }
+</style>
+<style>
+#chat-form .input-group {
+    display: flex;
+    gap: 5px;
+}
+
+#chat-form input[type="text"] {
+    flex: 1;
+}
+
+#chat-form button {
+    flex-shrink: 0;
+}
+</style>
+
+
+<script>
+const chatBox = document.getElementById('chat-box');
+const chatInput = document.getElementById('chat-input');
+const chatMedia = document.getElementById('chat-media');
+const typingStatus = document.getElementById('typing-status');
+
+const username = "{{ request.user.username }}";
+const otherUser = "{{ chat_user.username }}";
+
+const chatSocket = new WebSocket(
+    'ws://' + window.location.host + '/ws/chat/' + otherUser + '/'
+);
+
+let messageMap = {};
+
+function renderMessage(data) {
+    let div = document.createElement('div');
+    div.className = "chat-message";
+
+    let bubbleClass = data.sender === username ? 'bubble sent' : 'bubble received';
+
+    let mediaHTML = '';
+    if (data.media) {
+        const lower = data.media.toLowerCase();
+        if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+            mediaHTML = `<div class="media"><img src="${data.media}" /></div>`;
+        } else if (lower.endsWith('.mp4')) {
+            mediaHTML = `<div class="media"><video src="${data.media}" controls></video></div>`;
+        } else {
+            mediaHTML = `<div class="media"><a href="${data.media}" target="_blank">View File</a></div>`;
+        }
+    }
+
+    let tickSpan = data.sender === username && data.id ? 
+        `<span id="tick-${data.id}" class="text-primary ms-1">✓</span>` : '';
+
+    div.innerHTML = `
+        <small><strong>${data.sender}</strong> - ${data.timestamp}</small>
+        <div class="${bubbleClass}">
+            ${data.message || ''} ${tickSpan} ${mediaHTML}
+        </div>
+    `;
+
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    if (data.sender === username && data.id) messageMap[data.id] = document.getElementById(`tick-${data.id}`);
+}
+
+chatSocket.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+
+    if (data.message || data.media) {
+        renderMessage(data);
+    }
+
+    if (data.typing !== undefined) {
+        typingStatus.textContent = data.typing ? `${data.user} is typing…` : '';
+    }
+
+    if (data.read && data.user !== username) {
+        Object.values(messageMap).forEach(el => el.textContent = '✓✓');
+    }
+};
+
+document.getElementById('chat-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const content = chatInput.value.trim();
+    const mediaFile = chatMedia.files[0];
+
+    if (!content && !mediaFile) return;
+
+    if (mediaFile) {
+        const reader = new FileReader();
+        reader.onload = function() {
+            chatSocket.send(JSON.stringify({ content: content, media: reader.result }));
+        };
+        reader.readAsDataURL(mediaFile);
+    } else {
+        chatSocket.send(JSON.stringify({ content: content }));
+    }
+
+    chatInput.value = '';
+    chatMedia.value = '';
+});
+
+let typingTimeout;
+chatInput.addEventListener('input', function() {
+    chatSocket.send(JSON.stringify({ typing: true }));
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => { 
+        chatSocket.send(JSON.stringify({ typing: false })); 
+    }, 1000);
+});
+
+chatBox.addEventListener('scroll', function() {
+    if (chatBox.scrollTop + chatBox.clientHeight >= chatBox.scrollHeight) {
+        chatSocket.send(JSON.stringify({ read: true }));
+    }
+});
+
+function loadMessages() {
+    fetch("{% url 'chat_messages' chat_user.username %}")
+        .then(res => res.json())
+        .then(data => {
+            chatBox.innerHTML = '';
+            data.messages.forEach(msg => renderMessage(msg));
+        });
+}
+loadMessages();
+
+</script>
+{% endblock %}

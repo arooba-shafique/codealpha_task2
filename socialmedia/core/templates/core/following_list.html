@@ -1,0 +1,14 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h2>{{ profile_user.username }} is Following</h2>
+<ul class="list-group">
+  {% for follow in following %}
+    <li class="list-group-item">
+      <img src="{{ follow.following.profile.profile_picture.url }}" width="40" height="40" class="rounded-circle me-2">
+      <a href="{% url 'profile' follow.following.username %}">{{ follow.following.username }}</a>
+    </li>
+  {% empty %}
+    <li class="list-group-item">Not following anyone yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

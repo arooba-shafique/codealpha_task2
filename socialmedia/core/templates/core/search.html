@@ -1,0 +1,28 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h2>Search Results for "{{ query }}"</h2>
+
+<h3>Users</h3>
+<ul class="list-group">
+  {% for user in users %}
+    <li class="list-group-item">
+      <img src="{{ user.profile.profile_picture.url }}" width="40" height="40" class="rounded-circle me-2">
+      <a href="{% url 'profile' user.username %}">{{ user.username }}</a>
+    </li>
+  {% empty %}
+    <li class="list-group-item">No users found.</li>
+  {% endfor %}
+</ul>
+
+<h3 class="mt-4">Posts</h3>
+<ul class="list-group">
+  {% for post in posts %}
+    <li class="list-group-item">
+      <img src="{{ post.user.profile.profile_picture.url }}" width="30" height="30" class="rounded-circle me-2">
+      <a href="{% url 'profile' post.user.username %}">{{ post.user.username }}</a>: {{ post.content }}
+    </li>
+  {% empty %}
+    <li class="list-group-item">No posts found.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

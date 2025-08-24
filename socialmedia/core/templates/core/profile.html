@@ -1,0 +1,70 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load media_filters %}  {# Load your custom filters #}
+
+{% block content %}
+<div class="card p-3">
+  <!-- Profile Picture & Bio -->
+  <div class="d-flex align-items-center mb-3">
+    {% if profile.profile_picture %}
+      <img src="{{ profile.profile_picture.url }}" width="100" height="100" class="rounded-circle me-3">
+    {% else %}
+      <img src="{% static 'images/default_profile.png' %}" width="100" height="100" class="rounded-circle me-3">
+    {% endif %}
+
+    <div>
+      <h2>{{ profile_user.username }}'s Profile</h2>
+      <p class="mb-1">{{ profile.bio }}</p>
+
+      <p>
+        <a href="{% url 'followers_list' profile_user.username %}">Followers: {{ followers_count }}</a> | 
+        <a href="{% url 'following_list' profile_user.username %}">Following: {{ following_count }}</a>
+      </p>
+      
+      {% if request.user == profile_user %}
+        <a href="{% url 'edit_profile' %}" class="btn btn-secondary btn-sm">Edit Profile</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Follow/Unfollow Button -->
+  {% if request.user != profile_user %}
+    <form method="post" action="{% url 'toggle_follow' profile_user.id %}">
+      {% csrf_token %}
+      {% if is_following %}
+        <button type="submit" class="btn btn-danger">Unfollow</button>
+      {% else %}
+        <button type="submit" class="btn btn-success">Follow</button>
+      {% endif %}
+    </form>
+  {% endif %}
+</div>
+
+<h3 class="mt-4">Posts</h3>
+{% for post in posts %}
+  <div class="card mb-2">
+    <div class="card-body">
+      <p>{{ post.content }}</p>
+      <small class="text-muted">{{ post.timestamp|date:"M d, Y H:i" }}</small>
+
+      {% if post.media %}
+          {% if post.media.url|is_image %}
+              <img src="{{ post.media.url }}" class="img-fluid mt-2 rounded" style="max-width:400px;">
+          {% elif post.media.url|is_video %}
+              <video src="{{ post.media.url }}" controls class="mt-2 rounded" style="max-width:400px;"></video>
+          {% else %}
+              <a href="{{ post.media.url }}" target="_blank">Download File</a>
+          {% endif %}
+      {% endif %}
+{% if post.user == request.user %}
+        <div class="mt-2">
+          <a href="{% url 'edit_post' post.id %}" class="btn btn-sm btn-warning">Edit</a>
+          <a href="{% url 'delete_post' post.id %}" class="btn btn-sm btn-danger">Delete</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% empty %}
+  <p>No posts yet.</p>
+{% endfor %}
+{% endblock %}

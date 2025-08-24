@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+{% load humanize %}
+{% block content %}
+<h2>Notifications</h2>
+<ul class="list-group">
+  {% for n in notifications %}
+    <li class="list-group-item {% if not n.is_read %}fw-bold{% endif %}">
+      {% if n.notification_type == 'follow' %}
+        <a href="{% url 'profile' n.from_user.username %}" class="text-decoration-none text-dark">
+          <b>{{ n.from_user.username }}</b> started following you.
+          <small class="text-muted float-end">{{ n.created_at|naturaltime }}</small>
+        </a>
+
+      {% elif n.notification_type == 'like' %}
+        <a href="{% url 'post_detail' n.post.id %}" class="text-decoration-none text-dark">
+          <b>{{ n.from_user.username }}</b> liked your post: "{{ n.post.content|truncatechars:20 }}"
+          <small class="text-muted float-end">{{ n.created_at|naturaltime }}</small>
+        </a>
+
+      {% elif n.notification_type == 'comment' %}
+        <a href="{% url 'post_detail' n.post.id %}#comment-{{ n.comment.id }}" class="text-decoration-none text-dark">
+          <b>{{ n.from_user.username }}</b> commented on your post: "{{ n.post.content|truncatechars:20 }}"
+          <small class="text-muted float-end">{{ n.created_at|naturaltime }}</small>
+        </a>
+      {% endif %}
+    </li>
+  {% empty %}
+    <li class="list-group-item">No notifications yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% load media_filters %}
+
+{% block content %}
+<h2>Explore</h2>
+<p class="text-muted">Discover posts from all users.</p>
+<hr>
+
+<div class="d-flex overflow-auto" style="gap:15px; padding-bottom:10px;">
+  {% for post in posts %}
+  <div class="card p-3 flex-shrink-0" style="min-width:300px; max-width:300px; height:auto; display:flex; flex-direction:column;">
+    <div class="d-flex align-items-center mb-2">
+      {% if post.user.profile.profile_picture %}
+        <a href="{% url 'profile' post.user.username %}">
+          <img src="{{ post.user.profile.profile_picture.url }}" width="40" height="40" class="rounded-circle me-2">
+        </a>
+      {% else %}
+        <a href="{% url 'profile' post.user.username %}">
+          <img src="{% static 'images/default_profile.png' %}" width="40" height="40" class="rounded-circle me-2">
+        </a>
+      {% endif %}
+      <a href="{% url 'profile' post.user.username %}">{{ post.user.username }}</a>
+    </div>
+
+    <div>
+      <p>{{ post.content }}</p>
+
+      {% if post.media %}
+        {% if post.media.url|is_image %}
+          <img src="{{ post.media.url }}" class="img-fluid rounded mt-2" style="max-width:100%; max-height:200px; object-fit:cover;">
+        {% elif post.media.url|is_video %}
+          <video src="{{ post.media.url }}" controls class="mt-2 rounded" style="max-width:100%; max-height:200px; object-fit:cover;"></video>
+        {% else %}
+          <a href="{{ post.media.url }}" target="_blank">Download File</a>
+        {% endif %}
+      {% endif %}
+    </div>
+
+  </div>
+  {% empty %}
+    <p>No posts to show.</p>
+  {% endfor %}
+</div>
+
+{% endblock %}

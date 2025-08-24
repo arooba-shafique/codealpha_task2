@@ -1,0 +1,16 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="card p-3" id="post-{{ post.id }}">
+  <p><b>{{ post.user.username }}</b>: {{ post.content }}</p>
+  {% if post.media %}
+    <img src="{{ post.media.url }}" class="img-fluid" style="max-width:400px;">
+  {% endif %}
+</div>
+
+<h4 class="mt-3">Comments</h4>
+{% for comment in comments %}
+  <div id="comment-{{ comment.id }}">
+    <b>{{ comment.user.username }}</b>: {{ comment.content }}
+  </div>
+{% endfor %}
+{% endblock %}
